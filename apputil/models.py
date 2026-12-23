@@ -10,6 +10,7 @@ from django.contrib.postgres.fields import ArrayField
 from django.urls import reverse
 from django import forms
 from django.utils import timezone
+from django.utils.text import slugify
 import logging
 
 #-------------------------------------------------------------------------------------------------
@@ -433,3 +434,69 @@ class Dictionary(AuditModel):
                 else:
                     choices=tuple((a[0], a[0]) for a in choices_values)
         return choices
+
+#-------------------------------------------------------------------------------------------------
+class Taxonomy(AuditModel):
+    """
+    Based on the NCBI Taxonomy at https://www.ncbi.nlm.nih.gov/taxonomy
+    with available link https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?mode=Info&id=<Tax_ID>
+    NCBI has an API but with Search/Fetch procedures https://www.ncbi.nlm.nih.gov/books/NBK25501/ 
+    NCBI Taxonomy specific fields (could be defined as models.TextChoice classes):
+        Tax_Rank        subspecies,species,species group,genus,order,class,family,phylum,no rank,varietas
+        Division        Rodents, Bacteria, Mammals, Plants and Fungi, Primates
+        Division_Code   ROD, BCT, MAM, PLN, PRI
+    """
+#-------------------------------------------------------------------------------------------------
+    DICTIONARY_FIELDS = {
+        'org_class':'Organism_Class',
+        'division':'Organism_Division',
+    }
+
+    organism_name = models.CharField(primary_key=True, unique=True, max_length=100, verbose_name = "Name")
+    urlname = models.SlugField(max_length=100, verbose_name = "URLName")
+    other_names = models.CharField(max_length=100, blank=True, verbose_name = "Other Names")
+    code = models.CharField(max_length=15, blank=True, verbose_name = "Code")
+    org_class = models.ForeignKey(Dictionary, null=True, blank=True, verbose_name = "Class", on_delete=models.DO_NOTHING,
+        db_column="org_class", related_name="%(class)s_class")
+    tax_id = models.IntegerField(default=0, verbose_name = "NCBI Tax ID")
+    parent_tax_id = models.IntegerField(default=0, verbose_name = "NCBI Parent Tax ID") 
+    tax_rank = models.CharField(max_length=50,  blank=True, verbose_name = "Taxonomy Rank")
+    division = models.ForeignKey(Dictionary, null=True, verbose_name = "Division", on_delete=models.DO_NOTHING, 
+        db_column="division", related_name='%(class)s_division')
+    lineage = ArrayField(models.CharField(max_length=60, blank=True),size=30, null=True, verbose_name = "Lineage")
+    
+    #------------------------------------------------
+    class Meta:
+        app_label = 'apputil'
+        db_table = 'taxonomy'
+        ordering=['organism_name']
+        indexes = [
+            models.Index(name="tax_orgclass_idx", fields=['org_class']),
+            models.Index(name="tax_taxid_idx", fields=['tax_id']),
+            models.Index(name="tax_div_idx", fields=['division']),
+            models.Index(name="tax_rnk_idx", fields=['tax_rank']),
+        ]
+
+    #------------------------------------------------
+    def __str__(self) -> str:
+        return f"{self.organism_name}"
+
+    #------------------------------------------------
+    @classmethod
+    def get(cls,OrgName,verbose=0):
+        try:
+            retInstance = cls.objects.get(organism_name=OrgName.strip())
+        except:
+            if verbose:
+                print(f"[Taxonomy Not Found] {OrgName} ")
+            retInstance = None
+        return(retInstance)
+    #------------------------------------------------
+    @classmethod
+    def exists(cls,OrgName,verbose=0):
+        return cls.objects.filter(organism_name=OrgName.strip()).exists()
+
+    #------------------------------------------------
+    def save(self, *args, **kwargs):
+        self.urlname = slugify(self.organism_name,allow_unicode=False)
+        super(Taxonomy, self).save()

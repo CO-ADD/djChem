@@ -15,7 +15,7 @@ from django.utils.text import slugify
 from django.contrib.auth.models import AbstractUser
 import pgtrigger
 
-from apputil.models import AuditModel, Dictionary, ApplicationUser
+from apputil.models import AuditModel, Dictionary, ApplicationUser, Taxonomy
 from apputil.utils.bio_data import pScore, ActScore_DR, ActScore_SC
 
 from djCHEM.constants import *
@@ -226,9 +226,10 @@ class Spark_ChemStructure(AuditModel):
     compound_type = models.ForeignKey(Dictionary, null=True, blank=True, verbose_name = "Type", on_delete=models.DO_NOTHING,
         db_column="compound_type", related_name="%(class)s_compound_type")
 
-    smol = models.MolField(verbose_name = "MOL")	
+    smiles = models.CharField(max_length=2048, blank=True, verbose_name = "Smiles")
+    smol = models.MolField(null=True, verbose_name = "MOL")	
     nfrag = models.PositiveSmallIntegerField(default=1, blank=True, verbose_name ="nFrag")
-    charge = models.DecimalField(max_digits=10, decimal_places=2,  blank=True, verbose_name ="Charge")
+    charge = models.DecimalField(max_digits=10, decimal_places=2,  null=True, blank=True, verbose_name ="Charge")
     
     # Calculated by Trigger Function
     tfp2 = models.BfpField(null=True,blank=True,verbose_name = "Topological-Torsion FP")	
@@ -236,50 +237,50 @@ class Spark_ChemStructure(AuditModel):
     mfp2 = models.BfpField(null=True,blank=True,verbose_name = "Morgan FP (ECFP)")
 
     inchikey = models.CharField(max_length=50, null=True, blank=True,verbose_name ="InChiKey")
-    mf = models.CharField(max_length=500, blank=True, verbose_name = "MF")
-    mw = models.DecimalField(max_digits=12, decimal_places=3, default=0, blank=True, verbose_name ="MW")
-    natoms = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nAtoms")
-    hba = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="HBond Acc")
-    hbd = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="HBond Don")
-    logp = models.DecimalField(max_digits=9, decimal_places=2, default=0, blank=True, verbose_name ="logP")
-    tpsa = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True, verbose_name ="tPSA")
-    fractioncsp3 = models.DecimalField(max_digits=9, decimal_places=2, default=0, blank=True, verbose_name ="Sp3")
-    nrotbonds = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nRotBond")
-    nrings = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nRings")
-    narorings = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nAroRings")
-    nhetarorings = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nHetAroRings")
-    nhetaliphrings = models.PositiveSmallIntegerField(default=0, blank=True, verbose_name ="nHetAliphRings")
+    mf = models.CharField(max_length=500, null=True, blank=True, default='', verbose_name = "MF")
+    mw = models.DecimalField(max_digits=12, decimal_places=3, null=True, default=0, blank=True, verbose_name ="MW")
+    natoms = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nAtoms")
+    hba = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="HBond Acc")
+    hbd = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="HBond Don")
+    logp = models.DecimalField(max_digits=9, decimal_places=2, null=True, default=0, blank=True, verbose_name ="logP")
+    tpsa = models.DecimalField(max_digits=12, decimal_places=2, null=True, default=0, blank=True, verbose_name ="tPSA")
+    fractioncsp3 = models.DecimalField(max_digits=9, decimal_places=2, null=True, default=0, blank=True, verbose_name ="Sp3")
+    nrotbonds = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nRotBond")
+    nrings = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nRings")
+    narorings = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nAroRings")
+    nhetarorings = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nHetAroRings")
+    nhetaliphrings = models.PositiveSmallIntegerField(default=0, null=True, blank=True, verbose_name ="nHetAliphRings")
 
     # CDD Properties
-    logd = models.DecimalField(max_digits=9, decimal_places=2, default=0, blank=True, verbose_name ="logD")
-    logs = models.DecimalField(max_digits=9, decimal_places=2, default=0, blank=True, verbose_name ="logS")
-    pka = models.DecimalField(max_digits=9, decimal_places=2, default=0, blank=True, verbose_name ="pKa")
-    pka_notes = models.CharField(max_length=250, blank=True,verbose_name ="pKa Notes")
-    cns_mpo_score = models.DecimalField(max_digits=12, decimal_places=2, default=0, blank=True, verbose_name ="CNS MPO")
+    logd = models.DecimalField(max_digits=9, decimal_places=2, default=0, null=True, blank=True, verbose_name ="logD")
+    logs = models.DecimalField(max_digits=9, decimal_places=2, default=0, null=True, blank=True, verbose_name ="logS")
+    pka = models.DecimalField(max_digits=9, decimal_places=2, default=0, null=True, blank=True, verbose_name ="pKa")
+    pka_notes = models.CharField(max_length=250, null=True, blank=True,verbose_name ="pKa Notes")
+    cns_mpo_score = models.DecimalField(max_digits=12, decimal_places=2, default=0, null=True, blank=True, verbose_name ="CNS MPO")
 
     class Meta:
         app_label = 'dspark'
         db_table = 'spark_chemstructure'
         ordering=['structure_id']
         indexes = [
-            models.Index(name="scstruct_dcode_idx", fields=['structure_code']),
-            models.Index(name="scstruct_inchi_idx", fields=['inchikey']),
-            models.Index(name="scstruct_mf_idx", fields=['mf']),
-            models.Index(name="scstruct_mw_idx", fields=['mw']),
-            models.Index(name="scstruct_logp_idx", fields=['logp']),
-            models.Index(name="scstruct_logd_idx", fields=['logd']),
-            models.Index(name="scstruct_logs_idx", fields=['logs']),
-            models.Index(name="scstruct_natoms_idx", fields=['natoms']),
-            models.Index(name="scstruct_nfrag_idx", fields=['nfrag']),
-            models.Index(name="scstruct_charge_idx", fields=['charge']),
-            models.Index(name="scstruct_cmptyp_idx", fields=['compound_type']),
-            GistIndex(name="scstruct_smol_idx",fields=['smol']),
-            GistIndex(name="scstruct_ffp2_idx",fields=['ffp2']),
-            GistIndex(name="scstruct_mfp2_idx",fields=['mfp2']),
-            GistIndex(name="scstruct_tfp2_idx",fields=['tfp2'])
+            models.Index(name="spkchem_dcode_idx", fields=['structure_code']),
+            models.Index(name="spkchem_inchi_idx", fields=['inchikey']),
+            models.Index(name="spkchem_mf_idx", fields=['mf']),
+            models.Index(name="spkchem_mw_idx", fields=['mw']),
+            models.Index(name="spkchem_logp_idx", fields=['logp']),
+            models.Index(name="spkchem_logd_idx", fields=['logd']),
+            models.Index(name="spkchem_logs_idx", fields=['logs']),
+            models.Index(name="spkchem_natoms_idx", fields=['natoms']),
+            models.Index(name="spkchem_nfrag_idx", fields=['nfrag']),
+            models.Index(name="spkchem_charge_idx", fields=['charge']),
+            models.Index(name="spkchem_cmptyp_idx", fields=['compound_type']),
+            GistIndex(name="spkchem_smol_idx",fields=['smol']),
+            GistIndex(name="spkchem_ffp2_idx",fields=['ffp2']),
+            GistIndex(name="spkchem_mfp2_idx",fields=['mfp2']),
+            GistIndex(name="spkchem_tfp2_idx",fields=['tfp2'])
         ]
         triggers = [pgtrigger.Trigger(
-                        name= "trigfunc_sparkchemstruct_biu",
+                        name= "trigfunc_spkchem_biu",
                         operation = pgtrigger.Insert | pgtrigger.Update,
                         when = pgtrigger.Before,
                         func = """
@@ -428,14 +429,17 @@ class Spark_ChemStructure(AuditModel):
 
     #------------------------------------------------
     def save(self, *args, **kwargs):
-        if self.smol:
+        use_smiles = kwargs.pop('use_smiles', False)
+        use_mol = kwargs.pop('use_mol', False)
+        
+        if use_mol and self.smol:
             self.set_properties()
-            if not self.structure_id:
-                self.structure_id = self.next_id()
-                if self.structure_id: 
-                    super(Spark_ChemStructure, self).save(*args, **kwargs)
-            else:
-                super(Spark_ChemStructure, self).save(*args, **kwargs)
+           
+        if not self.structure_id:
+            self.structure_id = self.next_id()
+ 
+        if self.structure_id: 
+            super(Spark_ChemStructure, self).save(*args, **kwargs)
         else: 
             print(f"[Not a valid Molecule] ")
 
@@ -463,7 +467,7 @@ class Spark_ChemBatch(AuditModel):
         db_table = 'spark_chembatch'
         ordering=['structure_id']
         indexes = [
-            models.Index(name="scbatch_src_idx", fields=['source']),
+            models.Index(name="spkbatch_src_idx", fields=['source']),
         ]
 
    #------------------------------------------------
@@ -502,8 +506,83 @@ class Spark_ChemBatch(AuditModel):
             # confirms Batch_ID from OrgBatchID
             self.batch_no = str(self.batch_id).split('-')[2]
             super(Spark_ChemBatch,self).save(*args, **kwargs)
+
+
+#=================================================================================================
+class Spark_Organism(AuditModel):
+    """
+    List of Organism 
+    """
+#=================================================================================================
+    Choice_Dictionary = {
+        'structure_type':'Structure_Type',
+    }
+
+    ID_SEQUENCE = 'SPARK_Organism'
+    ID_PREFIX = 'ORG-'
+    ID_PAD = 7
+
+    organism_id = models.CharField(max_length=15, primary_key=True, verbose_name = "Organism ID")
+    strain_code = models.CharField(max_length=15, blank=True, verbose_name = "Organism Code")
+    organism_name= models.ForeignKey(Taxonomy, null=False, blank=False, verbose_name = "Organism Name", on_delete=models.DO_NOTHING, 
+        db_column="organism_name", related_name="%(class)s_organism_name")
+    strain_ids = ArrayField(models.CharField(max_length=50, null=True, blank=True), size=20, verbose_name = "Strain IDs", null=True, blank=True)
+    strain_type=ArrayField(models.CharField(max_length=100, null=True, blank=True), size=20, verbose_name = "Type", null=True, blank=True)
+    strain_notes= models.CharField(max_length=1024, blank=True, verbose_name = "Strain Notes")
+    accu_phenotype = models.CharField(max_length=1024, blank=True, verbose_name = "Accumtype")
+    genotype = models.CharField(max_length=1024, blank=True, verbose_name = "Genotype")
+    phenotype = models.CharField(max_length=1024, blank=True, verbose_name = "Phenotype")
+    source = models.CharField(max_length=500, blank=True, verbose_name = "Source")
+
+    #------------------------------------------------
+    class Meta:
+        app_label = 'dspark'
+        db_table = 'organism'
+        #ordering=['organism_id']
+        indexes = [
+            models.Index(name="spkorg_stid_idx", fields=['strain_ids']),
+            models.Index(name="spkorg_stcode_idx", fields=['strain_code']),
+            models.Index(name="spkorg_strainid_idx", fields=['strain_type']),
+            models.Index(name="spkorg_source_idx", fields=['source']),
+        ]
+
+    #------------------------------------------------
+    def __str__(self) -> str:
+        return f"{self.organism_id} ({self.strain_code})"
+
+    #------------------------------------------------
+    @classmethod
+    def exists(cls,OrgID,verbose=0):
+    # Returns if an instance exists by organism_id
+        return cls.objects.filter(organism_id=OrgID).exists()
+
+    #------------------------------------------------
+    @classmethod
+    def get(cls,OrgID,verbose=0):
+    # Returns an instance by organism_id
+        try:
+            retInstance = cls.objects.get(organism_id=OrgID)
+        except:
+            if verbose:
+                print(f"[OrgansimID Not Found] {OrgID} ")
+            retInstance = None
+        return(retInstance)
+
+    #------------------------------------------------
+    @classmethod
+    def find(cls,OrgName,StrainID,verbose=0):
+        return cls.objects.filter(organism_name=OrgName,strain_ids__contains=[StrainID]).first()
+
+    #------------------------------------------------
+    # def save(self, *args, **kwargs):
+    #     if not self.organism_id: 
+    #         self.organism_id = self.find_Next_OrganismID(str(self.organism_name.org_class.dict_value))
+    #         if self.organism_id: 
+    #             super(Spark_Organism, self).save(*args, **kwargs)
+    #     else:
+    #         super(Spark_Organism, self).save(*args, **kwargs) 
     
- # #-------------------------------------------------------------------------------------------------
+# #-------------------------------------------------------------------------------------------------
 # class Compound(AuditModel):
 #     """
 #     List of Compounds 

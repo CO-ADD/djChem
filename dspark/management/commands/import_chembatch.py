@@ -56,15 +56,32 @@ class Command(BaseCommand):
         
         supplier = Chem.SDMolSupplier(SDFile, removeHs=False)
         for mol in tqdm(supplier):
-            if mol is None or mol.GetNumAtoms() == 0 or self.has_r_group(mol):  # Skip malformed records
-                continue
-
+            use_mol = True
+            use_smiles = False
+            
+            if mol is not None:
+                row = mol.GetPropsAsDict()
+            
+            if self.has_r_group(mol):                    # R Structures
+                mol_smiles = Chem.MolToSmiles(mol)
+                use_mol =False
+                use_smiles =True
+            elif mol is None or mol.GetNumAtoms() == 0:   # Skip malformed records try SMILES
+                use_mol =False
+                if 'SMILES' in row:
+                    if row['SMILES'] != '':
+                        mol_smiles = row['SMILES'] 
+                        mol = Chem.MolFromSmiles(mol_smiles)        
+                        if mol is None or mol.GetNumAtoms() == 0 or self.has_r_group(mol):
+                            use_smiles =True
+                            
+                #print(f" {use_mol} {mol_smiles} {Chem.MolToSmiles(mol)} ")    
             # Extract all SDF properties as a dictionary
-            row = mol.GetPropsAsDict()
+            
             
             # Add the molecule object and title/name
-            row["SMol"] = mol
-            row["Name"] = row["Compound Name"]
+            # row["SMol"] = mol
+            # row["Name"] = row["Compound Name"]
             
             _sid = row["Compound Name"]
             _bid = row["Batch Compound-Batch ID"]
@@ -75,8 +92,17 @@ class Command(BaseCommand):
                     #print(Chem.MolToSmiles(mol))
                     djChem = Spark_ChemStructure()
                     djChem.structure_id = _sid
-                    djChem.smol = mol
-                                                            
+                    print(f" Mol {use_mol} - SMI {use_smiles} [{Chem.MolToSmiles(mol)} - {mol_smiles}")
+                    if use_mol: 
+                        djChem.smol = mol
+                        djChem.smiles = Chem.MolToSmiles(mol)
+                    elif use_smiles:
+                        djChem.smol = None
+                        djChem.smiles = mol_smiles
+                    else:
+                        djChem.smol = None
+                        djChem.smiles = ''
+                                                     
                     self._to_Decimal(djChem,'logd',row, "log D")
                     self._to_Decimal(djChem,'logs',row, "log S")
                     self._to_Decimal(djChem,'pka',row,"pKa")
@@ -84,8 +110,7 @@ class Command(BaseCommand):
                     if "pKa type" in row:
                         djChem.pka_notes = f'{row["pKa type"]}; Acidic: {row["pKa (Acidic)"]}; Basic: {row["pKa (Basic)"]}'
 
-                    
-                    djChem.save()
+                    djChem.save(use_mol=use_mol)
                                         
                 djBatch = Spark_ChemBatch.get(_bid)
                 if djBatch is None:
