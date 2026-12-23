@@ -20,6 +20,7 @@ class DatabaseRouter(object):
     route_app_labels = {
         'default': {'auth', 'contenttypes','apputil'},
         'dcoadd': {'dcoadd'},
+        'dspark': {'dspark'},
         }
 
     def db_for_read(self, model, **hints):

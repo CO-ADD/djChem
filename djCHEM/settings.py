@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "sequences.apps.SequencesConfig",
     'apputil.apps.AppUtilConfig',
     'dcoadd.apps.dCOADDConfig',
+    'dspark.apps.dSPARKConfig',
     
     'rest_framework',
     'rest_framework.authtoken',
