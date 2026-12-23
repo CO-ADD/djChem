@@ -1,9 +1,9 @@
 
 python manage.py
-    startproject adjCHEM
+    startproject djCHEM
 
 
-cd adjCHEM
+cd djCHEM
     startapp apputil
     startapp dcoadd
     makemigrations

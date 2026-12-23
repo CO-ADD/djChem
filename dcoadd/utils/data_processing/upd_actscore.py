@@ -31,7 +31,7 @@ logging.basicConfig(
 def main(prgArgs,djDir):
 
     sys.path.append(djDir['djPrj'])
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "adjCHEM.settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "djCHEM.settings")
     django.setup()
 
     logger.info(f"Python         : {sys.version.split('|')[0]}")

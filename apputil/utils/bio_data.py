@@ -6,7 +6,7 @@ from django_rdkit.models import *
 from django_rdkit.config import config
 from django.conf import settings
 
-from adjCHEM.constants import COMPOUND_SEP
+from djCHEM.constants import COMPOUND_SEP
 from apputil.utils.data import join_lst, limit_lst, to_num, strList_to_List, split_StrList
 
 import logging

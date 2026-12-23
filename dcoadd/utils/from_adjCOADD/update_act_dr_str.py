@@ -39,7 +39,7 @@ def main(prgArgs,djDir):
 
     ProgName = "Upload_ActStrSC"
     # sys.path.append(djDir['djPrj'])
-    # os.environ.setdefault("DJANGO_SETTINGS_MODULE", "adjCHEM.settings")
+    # os.environ.setdefault("DJANGO_SETTINGS_MODULE", "djCHEM.settings")
 
     django.setup()
 

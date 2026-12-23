@@ -18,7 +18,7 @@ import pgtrigger
 from apputil.models import AuditModel, Dictionary, ApplicationUser
 from apputil.utils.bio_data import pScore, ActScore_DR, ActScore_SC
 
-from adjCHEM.constants import *
+from djCHEM.constants import *
 
 import logging
 logger = logging.getLogger(__name__)
